@@ -2,12 +2,14 @@
 from __future__ import annotations
 
 import sys
+import traceback
 
 import numpy as np
 from PIL import Image
 from PySide6.QtCore import Qt, QTimer
 from PySide6.QtGui import QBrush, QColor, QKeySequence, QPainter, QPen, QPixmap
 from PySide6.QtWidgets import (
+    QMessageBox,
     QApplication, QCheckBox, QComboBox, QDoubleSpinBox, QFileDialog, QFormLayout,
     QGroupBox, QHBoxLayout, QLabel, QMainWindow, QPushButton, QSlider, QVBoxLayout,
     QWidget,
@@ -105,7 +107,10 @@ class Preview(QWidget):
             qp.drawText(self.rect(), Qt.AlignCenter, "Open a greyscale image (File > Open image…, Ctrl+O)")
             qp.end()
             return
-        scale = self.zoom * DPI
+        # Auto-fit: scale so the whole output canvas fits the widget.
+        fit = min(self.width() / self.params.output_w_mm,
+                  self.height() / self.params.output_h_mm)
+        scale = fit * self.zoom
         # mm ruler background grid every 10mm
         qp.setPen(QPen(QColor("#dddddd")))
         for x in range(0, int(self.params.output_w_mm) + 1, 10):
@@ -185,11 +190,20 @@ class MainWindow(QMainWindow):
         if not path:
             return
         self.source = load_greyscale(path, invert=False)
+        self.info.setText(f"Loaded {self.source.size[0]}\u00d7{self.source.size[1]} px, computing dots…")
+        QApplication.processEvents()
         self.recompute()
 
     def recompute(self):
         if not self.source:
             return
+        try:
+            self._recompute()
+        except Exception:
+            traceback.print_exc()
+            QMessageBox.critical(self, "Error", traceback.format_exc())
+
+    def _recompute(self):
         p = self.panel.params()
         errs = p.validate()
         if errs:
