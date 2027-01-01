@@ -111,12 +111,6 @@ class Preview(QWidget):
         fit = min(self.width() / self.params.output_w_mm,
                   self.height() / self.params.output_h_mm)
         scale = fit * self.zoom
-        # mm ruler background grid every 10mm
-        qp.setPen(QPen(QColor("#dddddd")))
-        for x in range(0, int(self.params.output_w_mm) + 1, 10):
-            qp.drawLine(int(x * scale), 0, int(x * scale), int(self.params.output_h_mm * scale))
-        for y in range(0, int(self.params.output_h_mm) + 1, 10):
-            qp.drawLine(0, int(y * scale), int(self.params.output_w_mm * scale), int(y * scale))
         if self.source and self.show_source:
             pm = QPixmap.fromImage(self._source_qimage())
             tw, th = int(self.params.output_w_mm * scale), int(self.params.output_h_mm * scale)
@@ -179,11 +173,21 @@ class MainWindow(QMainWindow):
         act_save = menu.addAction("&Save SVG…")
         act_save.setShortcut(QKeySequence("Ctrl+S"))
         act_save.triggered.connect(self.save_svg)
+        view_menu = self.menuBar().addMenu("&View")
+        self.act_show_source = view_menu.addAction("Show &source image")
+        self.act_show_source.setCheckable(True)
+        self.act_show_source.setChecked(True)
+        self.act_show_source.toggled.connect(self.toggle_source)
+
         act_quit = menu.addAction("E&xit")
         act_quit.setShortcut(QKeySequence("Ctrl+Q"))
         act_quit.triggered.connect(self.close)
 
         self.resize(1200, 800)
+
+    def toggle_source(self, checked):
+        self.preview.show_source = checked
+        self.preview.update()
 
     def open_image(self):
         path, _ = QFileDialog.getOpenFileName(self, "Open image", "", "Images (*.png *.jpg *.jpeg *.bmp *.tif *.tiff)")
