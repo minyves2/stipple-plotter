@@ -6,7 +6,7 @@ import sys
 import numpy as np
 from PIL import Image
 from PySide6.QtCore import Qt, QTimer
-from PySide6.QtGui import QBrush, QColor, QPainter, QPen, QPixmap
+from PySide6.QtGui import QBrush, QColor, QKeySequence, QPainter, QPen, QPixmap
 from PySide6.QtWidgets import (
     QApplication, QCheckBox, QComboBox, QDoubleSpinBox, QFileDialog, QFormLayout,
     QGroupBox, QHBoxLayout, QLabel, QMainWindow, QPushButton, QSlider, QVBoxLayout,
@@ -24,6 +24,7 @@ class ParamsPanel(QWidget):
 
     def __init__(self):
         super().__init__()
+        self.setMinimumWidth(300)
         form = QFormLayout(self)
 
         self.out_w = QDoubleSpinBox(); self.out_w.setRange(10, 2000); self.out_w.setSuffix(" mm"); self.out_w.setValue(200)
@@ -158,7 +159,20 @@ class MainWindow(QMainWindow):
         root = QVBoxLayout(); root.addLayout(layout, 1); root.addWidget(self.info)
         central2 = QWidget(); central2.setLayout(root)
         self.setCentralWidget(central2)
-        self.resize(1100, 750)
+
+        menu = self.menuBar().addMenu("&File")
+        act_open = menu.addAction("&Open image…")
+        act_open.setShortcut(QKeySequence("Ctrl+O"))
+        act_open.triggered.connect(self.open_image)
+        menu.addSeparator()
+        act_save = menu.addAction("&Save SVG…")
+        act_save.setShortcut(QKeySequence("Ctrl+S"))
+        act_save.triggered.connect(self.save_svg)
+        act_quit = menu.addAction("E&xit")
+        act_quit.setShortcut(QKeySequence("Ctrl+Q"))
+        act_quit.triggered.connect(self.close)
+
+        self.resize(1200, 800)
 
     def open_image(self):
         path, _ = QFileDialog.getOpenFileName(self, "Open image", "", "Images (*.png *.jpg *.jpeg *.bmp *.tif *.tiff)")
