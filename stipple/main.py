@@ -32,7 +32,7 @@ class ParamsPanel(QWidget):
         self.dmin = QDoubleSpinBox(); self.dmin.setRange(0.0, 50); self.dmin.setDecimals(2); self.dmin.setSuffix(" mm"); self.dmin.setValue(0.5)
         self.dmax = QDoubleSpinBox(); self.dmax.setRange(0.1, 50); self.dmax.setDecimals(2); self.dmax.setSuffix(" mm"); self.dmax.setValue(3.0)
         self.spacing = QDoubleSpinBox(); self.spacing.setRange(0.0, 50); self.spacing.setDecimals(2); self.spacing.setSuffix(" mm"); self.spacing.setValue(0.5)
-        self.angle = QDoubleSpinBox(); self.angle.setRange(0, 90); self.angle.setSuffix(" °"); self.angle.setValue(0)
+        self.angle = QDoubleSpinBox(); self.angle.setRange(0, 90); self.angle.setSuffix(" \u00b0"); self.angle.setValue(0)
         self.threshold = QDoubleSpinBox(); self.threshold.setRange(0.01, 1.0); self.threshold.setSingleStep(0.01); self.threshold.setValue(0.90)
 
         # Gamma: slider 1..50 mapping to 0.1..5.0 (value/10), linked spinbox
@@ -91,17 +91,20 @@ class Preview(QWidget):
         self.source: Image.Image | None = None
         self.zoom = 1.0
         self.show_source = True
-        self.setMinimumSize(600, 600)
+        self.setMinimumSize(400, 400)
 
     def set_result(self, dots, params, source):
         self.dots, self.params, self.source = dots, params, source
         self.update()
 
     def paintEvent(self, ev):
-        if not self.params:
-            return
         qp = QPainter(self)
-        qp.fillRect(self.rect(), QColor("#f5f5f5"))
+        qp.fillRect(self.rect(), QColor("#ffffff"))
+        if not self.params:
+            qp.setPen(QColor("#888888"))
+            qp.drawText(self.rect(), Qt.AlignCenter, "Open a greyscale image (File > Open image…, Ctrl+O)")
+            qp.end()
+            return
         scale = self.zoom * DPI
         # mm ruler background grid every 10mm
         qp.setPen(QPen(QColor("#dddddd")))
@@ -142,23 +145,28 @@ class MainWindow(QMainWindow):
         self.panel.changed = lambda: self.debounce.start()
 
         self.preview = Preview()
-        self.info = QLabel("Open a greyscale image to begin.")
-        save_btn = QPushButton("Save SVG…")
-        save_btn.clicked.connect(self.save_svg)
-        open_btn = QPushButton("Open image…")
-        open_btn.clicked.connect(self.open_image)
+        self.info = QLabel("Open a greyscale image to begin (File > Open image…, Ctrl+O).")
 
         left = QGroupBox("Parameters")
         lv = QVBoxLayout(left); lv.addWidget(self.panel); lv.addStretch(1)
+        lv.addWidget(QPushButton("…"))  # placeholder replaced below
+        lv.removeWidget(lv.itemAt(lv.count() - 1).widget())
+        open_btn = QPushButton("Open image…")
+        open_btn.clicked.connect(self.open_image)
+        save_btn = QPushButton("Save SVG…")
+        save_btn.clicked.connect(self.save_svg)
         lv.addWidget(open_btn); lv.addWidget(save_btn)
 
-        central = QWidget()
-        layout = QHBoxLayout(central)
+        # Everything is parented through ONE layout tree attached to the central widget.
+        layout = QHBoxLayout()
         layout.addWidget(left, 0)
         layout.addWidget(self.preview, 1)
-        root = QVBoxLayout(); root.addLayout(layout, 1); root.addWidget(self.info)
-        central2 = QWidget(); central2.setLayout(root)
-        self.setCentralWidget(central2)
+        root = QVBoxLayout()
+        root.addLayout(layout, 1)
+        root.addWidget(self.info)
+        central = QWidget()
+        central.setLayout(root)
+        self.setCentralWidget(central)
 
         menu = self.menuBar().addMenu("&File")
         act_open = menu.addAction("&Open image…")
@@ -187,16 +195,14 @@ class MainWindow(QMainWindow):
         p = self.panel.params()
         errs = p.validate()
         if errs:
-            self.info.setText("⚠ " + " ".join(errs))
+            self.info.setText("\u26a0 " + " ".join(errs))
             return
-        invert_panel = self.panel.invert.isChecked()
-        img = self.source if not invert_panel else self.source.point(lambda v: 255 - v)
-        self.source_inverted = img
+        img = self.source if not self.panel.invert.isChecked() else self.source.point(lambda v: 255 - v)
         dots = generate_dots(img, p)
         if self.panel.serpentine.isChecked():
             dots = serpentine_sort(dots)
         self.preview.set_result(dots, p, img)
-        self.info.setText(f"{len(dots)} dots · {p.output_w_mm:.0f}×{p.output_h_mm:.0f} mm · gamma {p.gamma:.1f}")
+        self.info.setText(f"{len(dots)} dots \u00b7 {p.output_w_mm:.0f}\u00d7{p.output_h_mm:.0f} mm \u00b7 gamma {p.gamma:.1f}")
 
     def save_svg(self):
         if not self.preview.dots:
