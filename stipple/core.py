@@ -134,7 +134,7 @@ def generate_dots(img: Image.Image, p: Params) -> list[Dot]:
             d = p.dmin_mm + t * (p.dmax_mm - p.dmin_mm)
             if d <= 0:
                 continue
-            dots.append(Dot(x=x, y=y, d=d))
+            dots.append(Dot(x_mm=x, y_mm=y, d_mm=d))
     return dots
 
 
