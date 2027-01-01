@@ -149,8 +149,6 @@ class MainWindow(QMainWindow):
 
         left = QGroupBox("Parameters")
         lv = QVBoxLayout(left); lv.addWidget(self.panel); lv.addStretch(1)
-        lv.addWidget(QPushButton("…"))  # placeholder replaced below
-        lv.removeWidget(lv.itemAt(lv.count() - 1).widget())
         open_btn = QPushButton("Open image…")
         open_btn.clicked.connect(self.open_image)
         save_btn = QPushButton("Save SVG…")
